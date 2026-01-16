@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Photo Studio - 9:16 Portrait</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            padding: 2rem 1rem;
+        }
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .upload-zone {
+            border: 2px dashed #334155;
+            transition: all 0.3s ease;
+        }
+        .upload-zone:hover {
+            border-color: #3b82f6;
+            background: rgba(59, 130, 246, 0.05);
+        }
+        input, select, textarea {
+            background: #1e293b !important;
+            border: 1px solid #334155 !important;
+            color: white !important;
+        }
+        .result-card {
+            background: #1e293b;
+            border-radius: 1rem;
+            overflow: hidden;
+            border: 1px solid #334155;
+            /* Memaksa rasio 9:16 pada kontainer */
+            aspect-ratio: 9 / 16;
+        }
+        @keyframes pulse-blue {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.02); opacity: 0.8; }
+        }
+        .loading-pulse {
+            animation: pulse-blue 2s infinite ease-in-out;
+        }
+        img.result-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container max-w-5xl glass-panel p-6 md:p-10 rounded-3xl shadow-2xl">
+    <header class="text-center mb-8">
+        <h1 class="text-3xl md:text-5xl font-extrabold tracking-tighter bg-gradient-to-r from-blue-400 to-indigo-400 bg-clip-text text-transparent">
+            AI PHOTO ENGINE <span class="text-white">9:16</span>
+        </h1>
+        <p class="text-slate-400 mt-2 text-sm md:text-base italic">Masterpiece Portrait Generation - High Realism</p>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-10">
+        <!-- Input Foto -->
+        <div class="lg:col-span-4">
+            <label class="text-xs font-bold text-blue-400 uppercase tracking-widest mb-2 block">1. Foto Referensi</label>
+            <div class="relative group h-64 lg:h-[400px]">
+                <input type="file" id="imageInput" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" onchange="handleFileChange(event)">
+                <div id="dropZone" class="upload-zone rounded-2xl w-full h-full flex flex-col items-center justify-center text-slate-500 overflow-hidden p-2">
+                    <div id="emptyState">
+                        <svg class="w-12 h-12 mb-3 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                        <p class="text-[10px] font-black tracking-tighter">UNGGAH FOTO ANDA</p>
+                    </div>
+                    <img id="previewImg" class="hidden w-full h-full object-cover rounded-xl" />
+                </div>
+            </div>
+        </div>
+
+        <!-- Form Kontrol -->
+        <div class="lg:col-span-8 space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label for="angleSelect" class="text-xs font-bold text-blue-400 uppercase tracking-widest mb-2 block">2. Pilih Angle</label>
+                    <select id="angleSelect" class="w-full p-4 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition-all text-sm">
+                        <option value="" disabled selected>Pilih Sudut Pandang...</option>
+                        <option value="eye-level vertical portrait, camera at eye level">Eye Level (Sejajar Mata)</option>
+                        <option value="high angle vertical shot from above, looking down">High Angle (Atas)</option>
+                        <option value="low angle vertical shot from below, looking up">Low Angle (Bawah)</option>
+                        <option value="bird's eye view vertical perspective">Bird's Eye View</option>
+                        <option value="worm's eye view vertical shot from ground">Worm's Eye View</option>
+                        <option value="over the shoulder vertical shot">Over the Shoulder</option>
+                        <option value="side profile vertical portrait">Side Angle / Profile</option>
+                        <option value="three-quarters vertical portrait view">3/4 Angle</option>
+                        <option value="front full face vertical shot">Front Angle</option>
+                        <option value="back view vertical shot, facing away">Back Angle</option>
+                        <option value="dutch angle vertical shot, tilted camera">Dutch Angle</option>
+                        <option value="extreme close-up vertical detail shot">Close-Up</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-blue-400 uppercase tracking-widest mb-2 block">Status Sistem</label>
+                    <div id="connStatus" class="p-4 rounded-xl bg-slate-800/50 border border-slate-700 flex items-center">
+                        <div id="statusDot" class="w-2.5 h-2.5 rounded-full bg-slate-500 mr-3"></div>
+                        <span id="statusText" class="text-xs font-bold text-slate-400 uppercase">Standby</span>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <label for="customPrompt" class="text-xs font-bold text-blue-400 uppercase tracking-widest mb-2 block">3. Instruksi Kustom (Wajib Diisi)</label>
+                <textarea id="customPrompt" rows="4" class="w-full p-4 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition-all placeholder-slate-600 text-sm" 
+                    placeholder="Jelaskan detail yang kuat. Contoh: 'Berdiri tegak dengan pose elegan di lobi hotel mewah, pencahayaan dramatis dari samping, ekspresi serius...'"></textarea>
+            </div>
+
+            <button onclick="runGenerator()" id="btnAction" class="w-full bg-indigo-600 hover:bg-indigo-500 py-5 rounded-xl font-black tracking-[0.2em] text-sm transition-all shadow-xl shadow-indigo-900/20 active:scale-95 flex items-center justify-center group">
+                <span id="btnLabel">GENERATE MASTERPIECE (9:16)</span>
+                <div id="btnLoader" class="hidden">
+                    <svg class="animate-spin h-6 w-6 text-white" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                </div>
+            </button>
+        </div>
+    </div>
+
+    <!-- Container Hasil -->
+    <div class="border-t border-slate-800 pt-8">
+        <h2 class="text-xl font-black text-slate-200 mb-8 flex items-center tracking-widest">
+            HASIL POTRET 9:16
+        </h2>
+        <div id="resultGrid" class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div class="result-card flex items-center justify-center text-slate-700 text-[10px] font-bold uppercase tracking-tighter">Slot 1</div>
+            <div class="result-card flex items-center justify-center text-slate-700 text-[10px] font-bold uppercase tracking-tighter">Slot 2</div>
+            <div class="result-card flex items-center justify-center text-slate-700 text-[10px] font-bold uppercase tracking-tighter">Slot 3</div>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    const apiKey = ""; 
+    const modelId = "gemini-2.5-flash-image-preview";
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${apiKey}`;
+
+    let currentImageData = null;
+    let currentMimeType = null;
+    let isProcessing = false;
+
+    // --- UI Logic ---
+    function setStatus(text, colorClass = 'text-slate-400', dotClass = 'bg-slate-500') {
+        const statusText = document.getElementById('statusText');
+        const statusDot = document.getElementById('statusDot');
+        statusText.textContent = text;
+        statusText.className = `text-xs font-bold ${colorClass} uppercase`;
+        statusDot.className = `w-2.5 h-2.5 rounded-full mr-3 ${dotClass}`;
+    }
+
+    function toggleLoading(active) {
+        isProcessing = active;
+        const btnAction = document.getElementById('btnAction');
+        const btnLabel = document.getElementById('btnLabel');
+        const btnLoader = document.getElementById('btnLoader');
+        btnAction.disabled = active;
+        if (active) {
+            btnLabel.classList.add('hidden');
+            btnLoader.classList.remove('hidden');
+        } else {
+            btnLabel.classList.remove('hidden');
+            btnLoader.classList.add('hidden');
+        }
+    }
+
+    // --- File Handling ---
+    window.handleFileChange = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            const dataUrl = event.target.result;
+            const previewImg = document.getElementById('previewImg');
+            const emptyState = document.getElementById('emptyState');
+
+            previewImg.src = dataUrl;
+            previewImg.classList.remove('hidden');
+            emptyState.classList.add('hidden');
+
+            const [header, base64] = dataUrl.split(',');
+            currentImageData = base64;
+            currentMimeType = header.split(';')[0].split(':')[1];
+            
+            setStatus("Foto Siap", "text-blue-400", "bg-blue-500");
+        };
+        reader.readAsDataURL(file);
+    };
+
+    // --- API Call with Retry & 9:16 Prompt ---
+    async function callGeminiImage(anglePrompt, customPrompt, variationIndex) {
+        const maxRetries = 5;
+        const delays = [1000, 2000, 4000, 8000, 16000];
+
+        // Prompt diperkuat untuk 9:16 dan portrait realism
+        const finalPrompt = `A vertical professional photorealistic portrait in 9:16 aspect ratio. 
+        MANDATORY ASPECT RATIO: 9:16 (vertical/portrait orientation).
+        SUBJECT: Exactly the person in the reference image. Preserve identity and facial features.
+        OUTFIT: Keep the person's exact outfit (clothes, colors, fabric textures) identical to the reference.
+        PERSPECTIVE: ${anglePrompt}. 
+        SCENE DIRECTIVE: ${customPrompt || "A stunning high-end photography"}. 
+        ENVIRONMENT: Realistic variation logically connected to the original background.
+        QUALITY: Hyper-realistic masterpiece, sharp details, natural lighting, 8k resolution.
+        VARIATION: Version #${variationIndex + 1}.`;
+
+        const payload = {
+            contents: [{
+                parts: [
+                    { text: finalPrompt },
+                    { inlineData: { mimeType: currentMimeType, data: currentImageData } }
+                ]
+            }],
+            generationConfig: {
+                responseModalities: ["IMAGE"]
+            }
+        };
+
+        for (let i = 0; i < maxRetries; i++) {
+            try {
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+
+                if (data.candidates?.[0]?.finishReason === 'IMAGE_SAFETY') {
+                    return { error: 'SAFETY_FILTER' };
+                }
+
+                const base64Image = data.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData?.data;
+                if (!base64Image) throw new Error("Kosong");
+
+                return { data: `data:image/png;base64,${base64Image}` };
+            } catch (err) {
+                if (i === maxRetries - 1) throw err;
+                await new Promise(r => setTimeout(r, delays[i]));
+            }
+        }
+    }
+
+    // --- JPG Download ---
+    async function downloadAsJpeg(dataUrl, index) {
+        const img = new Image();
+        img.src = dataUrl;
+        img.onload = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = img.width;
+            canvas.height = img.height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            const jpegUrl = canvas.toDataURL('image/jpeg', 0.98);
+            
+            const link = document.createElement('a');
+            link.href = jpegUrl;
+            link.download = `AI_Portrait_9x16_${index + 1}.jpg`;
+            link.click();
+        };
+    }
+
+    // --- Main Logic ---
+    window.runGenerator = async () => {
+        if (isProcessing) return;
+        if (!currentImageData) {
+            alert("Silakan unggah foto referensi.");
+            return;
+        }
+        const angle = document.getElementById('angleSelect').value;
+        if (!angle) {
+            alert("Pilih sudut pandang (angle).");
+            return;
+        }
+
+        toggleLoading(true);
+        setStatus("Memproses 9:16...", "text-amber-400", "bg-amber-500");
+
+        const container = document.getElementById('resultGrid');
+        container.innerHTML = `
+            <div class="result-card flex flex-col items-center justify-center bg-slate-800/20 border border-slate-700 loading-pulse p-4">
+                <span class="text-[8px] font-black uppercase tracking-tighter text-slate-500">Processing #1</span>
+            </div>
+            <div class="result-card flex flex-col items-center justify-center bg-slate-800/20 border border-slate-700 loading-pulse p-4">
+                <span class="text-[8px] font-black uppercase tracking-tighter text-slate-500">Processing #2</span>
+            </div>
+            <div class="result-card flex flex-col items-center justify-center bg-slate-800/20 border border-slate-700 loading-pulse p-4">
+                <span class="text-[8px] font-black uppercase tracking-tighter text-slate-500">Processing #3</span>
+            </div>
+        `;
+
+        const customPrompt = document.getElementById('customPrompt').value;
+        const tasks = [0, 1, 2].map(idx => callGeminiImage(angle, customPrompt, idx));
+
+        try {
+            const results = await Promise.all(tasks);
+            container.innerHTML = "";
+
+            results.forEach((res, i) => {
+                const card = document.createElement('div');
+                card.className = "result-card relative group shadow-2xl";
+
+                if (res.error === 'SAFETY_FILTER') {
+                    card.innerHTML = `
+                        <div class="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-red-900/5">
+                            <svg class="w-10 h-10 text-red-500/50 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                            <p class="text-[10px] font-black text-red-500 uppercase tracking-widest">Akses Diblokir</p>
+                            <p class="text-[8px] text-slate-500 mt-2 uppercase">Gunakan instruksi yang lebih sopan.</p>
+                        </div>
+                    `;
+                } else if (res.data) {
+                    card.innerHTML = `
+                        <img src="${res.data}" class="result-img" />
+                        <div class="absolute inset-0 bg-black/80 opacity-0 group-hover:opacity-100 transition-all flex flex-col items-center justify-center p-6 text-center">
+                            <p class="text-[10px] font-bold text-blue-400 mb-4 tracking-widest">POTRET BERHASIL</p>
+                            <button class="bg-indigo-600 hover:bg-indigo-500 px-6 py-3 rounded-xl font-black text-[10px] tracking-widest transition-transform active:scale-90" onclick="downloadAction(${i})">
+                                SIMPAN JPG
+                            </button>
+                        </div>
+                    `;
+                    window[`imgData_${i}`] = res.data;
+                } else {
+                    card.innerHTML = `<div class="w-full h-full flex items-center justify-center text-slate-700 text-[8px] font-black uppercase">Gagal Memuat</div>`;
+                }
+                container.appendChild(card);
+            });
+
+            setStatus("Proses Selesai", "text-green-400", "bg-green-500");
+        } catch (err) {
+            console.error(err);
+            setStatus("Sistem Eror", "text-red-500", "bg-red-600");
+            alert("Gagal menghubungi server AI. Coba periksa koneksi Anda.");
+        } finally {
+            toggleLoading(false);
+        }
+    };
+
+    window.downloadAction = (idx) => {
+        const data = window[`imgData_${idx}`];
+        if (data) downloadAsJpeg(data, idx);
+    };
+</script>
+
+</body>
+</html>
